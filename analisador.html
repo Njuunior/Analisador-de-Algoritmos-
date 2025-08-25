@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador de Complexidade de Código</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-panel, .analysis-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .input-panel h2, .analysis-panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .language-selector {
+            margin-bottom: 20px;
+        }
+
+        .language-selector select {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 200px;
+        }
+
+        .code-input {
+            width: 100%;
+            height: 400px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+            background: #f8f9fa;
+        }
+
+        .code-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .analyze-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .analysis-result {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 400px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .complexity-badge {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+            margin: 5px 5px 5px 0;
+        }
+
+        .big-o { background: #e3f2fd; color: #1976d2; }
+        .omega { background: #f3e5f5; color: #7b1fa2; }
+        .theta { background: #e8f5e8; color: #388e3c; }
+
+        .pattern-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #fff3e0;
+            color: #f57c00;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            margin: 3px;
+        }
+
+        .test-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .test-algorithms {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .test-algorithm {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        .test-algorithm:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .test-algorithm h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .test-algorithm p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .comparison-panel, .metrics-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .metric-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .metric-value {
+            color: #28a745;
+            font-family: monospace;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-panel, .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 Analisador de Complexidade de Código</h1>
+        <p style="text-align: center; color: white; margin-bottom: 30px; font-size: 18px;">
+            Projeto da Disciplina - Análise de Algoritmos e Complexidade
+        </p>
+        
+        <div class="main-panel">
+            <div class="input-panel">
+                <h2>📝 Entrada de Código</h2>
+                
+                <div class="language-selector">
+                    <label for="language" style="font-weight: 600; margin-right: 10px;">Linguagem:</label>
+                    <select id="language">
+                        <option value="python">Python</option>
+                        <option value="c">C/C++</option>
+                        <option value="java">Java</option>
+                        <option value="pseudocode">Pseudocódigo</option>
+                    </select>
+                </div>
+
+                <textarea id="codeInput" class="code-input" placeholder="Cole seu código aqui ou selecione um algoritmo de teste abaixo...
+
+Exemplo (Python):
+def busca_binaria(arr, x):
+    inicio, fim = 0, len(arr) - 1
+    while inicio <= fim:
+        meio = (inicio + fim) // 2
+        if arr[meio] == x:
+            return meio
+        elif arr[meio] < x:
+            inicio = meio + 1
+        else:
+            fim = meio - 1
+    return -1"></textarea>
+
+                <button class="analyze-btn" onclick="analyzeCode()">🚀 Analisar Código</button>
+            </div>
+
+            <div class="analysis-panel">
+                <h2>📊 Resultado da Análise</h2>
+                <div id="analysisResult" class="analysis-result">
+                    <p style="color: #666; text-align: center; margin-top: 50px;">
+                        Cole um código na área à esquerda e clique em "Analisar Código" para ver os resultados.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-panel">
+            <h2>🧪 Algoritmos de Teste Clássicos</h2>
+            <p>Clique em um dos algoritmos abaixo para carregá-lo no analisador:</p>
+            
+            <div class="test-algorithms">
+                <div class="test-algorithm" onclick="loadTestAlgorithm('binary_search')">
+                    <h4>Busca Binária</h4>
+                    <p>Complexidade: O(log n) - Algoritmo de busca eficiente em arrays ordenados</p>
+                </div>
+                
+                <div class="test-algorithm" onclick="loadTestAlgorithm('insertion_sort')">
+                    <h4>Ordenação por Inserção</h4>
+                    <p>Complexidade: O(n²) - Algoritmo de ordenação simples e estável</p>
+                </div>
+                
+                <div class="test-algorithm" onclick="loadTestAlgorithm('merge_sort')">
+                    <h4>Merge Sort</h4>
+                    <p>Complexidade: O(n log n) - Dividir para conquistar, estável</p>
+                </div>
+                
+                <div class="test-algorithm" onclick="loadTestAlgorithm('floyd_warshall')">
+                    <h4>Floyd-Warshall</h4>
+                    <p>Complexidade: O(n³) - Programação dinâmica para menores caminhos</p>
+                </div>
+                
+                <div class="test-algorithm" onclick="loadTestAlgorithm('n_queens')">
+                    <h4>N-Rainhas (Backtracking)</h4>
+                    <p>Complexidade: O(n!) - Backtracking para resolver puzzle das rainhas</p>
+                </div>
+                
+                <div class="test-algorithm" onclick="loadTestAlgorithm('fibonacci_dp')">
+                    <h4>Fibonacci (Programação Dinâmica)</h4>
+                    <p>Complexidade: O(n) - Fibonacci otimizado com memorização</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-grid">
+            <div class="comparison-panel">
+                <h2>⚖️ Comparação de Complexidades</h2>
+                <div id="comparisonResult">
+                    <p style="color: #666; text-align: center;">Análise comparativa aparecerá aqui após executar o analisador.</p>
+                </div>
+            </div>
+
+            <div class="metrics-panel">
+                <h2>📈 Métricas Detalhadas</h2>
+                <div id="metricsResult">
+                    <p style="color: #666; text-align: center;">Métricas detalhadas aparecerão aqui após a análise.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Base de dados de algoritmos de teste
+        const testAlgorithms = {
+            binary_search: {
+                name: "Busca Binária",
+                language: "python",
+                code: `def busca_binaria(arr, x):
+    """
+    Busca binária em array ordenado
+    Complexidade: O(log n)
+    """
+    inicio, fim = 0, len(arr) - 1
+    
+    while inicio <= fim:
+        meio = (inicio + fim) // 2
+        
+        if arr[meio] == x:
+            return meio
+        elif arr[meio] < x:
+            inicio = meio + 1
+        else:
+            fim = meio - 1
+            
+    return -1`
+            },
+            
+            insertion_sort: {
+                name: "Ordenação por Inserção",
+                language: "python",
+                code: `def insertion_sort(arr):
+    """
+    Ordenação por inserção
+    Complexidade: O(n²) pior caso, O(n) melhor caso
+    """
+    for i in range(1, len(arr)):
+        key = arr[i]
+        j = i - 1
+        
+        # Move elementos maiores que key para a direita
+        while j >= 0 and arr[j] > key:
+            arr[j + 1] = arr[j]
+            j -= 1
+            
+        arr[j + 1] = key
+    
+    return arr`
+            },
+            
+            merge_sort: {
+                name: "Merge Sort",
+                language: "python",
+                code: `def merge_sort(arr):
+    """
+    Merge Sort - Dividir para conquistar
+    Complexidade: O(n log n)
+    """
+    if len(arr) <= 1:
+        return arr
+    
+    # Dividir
+    meio = len(arr) // 2
+    esquerda = merge_sort(arr[:meio])
+    direita = merge_sort(arr[meio:])
+    
+    # Conquistar (merge)
+    return merge(esquerda, direita)
+
+def merge(esquerda, direita):
+    resultado = []
+    i = j = 0
+    
+    while i < len(esquerda) and j < len(direita):
+        if esquerda[i] <= direita[j]:
+            resultado.append(esquerda[i])
+            i += 1
+        else:
+            resultado.append(direita[j])
+            j += 1
+    
+    resultado.extend(esquerda[i:])
+    resultado.extend(direita[j:])
+    return resultado`
+            },
+            
+            floyd_warshall: {
+                name: "Floyd-Warshall",
+                language: "python",
+                code: `def floyd_warshall(graph):
+    """
+    Algoritmo Floyd-Warshall para menores caminhos
+    Complexidade: O(n³) - Programação Dinâmica
+    """
+    n = len(graph)
+    dist = [[float('inf')] * n for _ in range(n)]
+    
+    # Inicializar distâncias
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                dist[i][j] = 0
+            elif graph[i][j] != 0:
+                dist[i][j] = graph[i][j]
+    
+    # Algoritmo principal - 3 loops aninhados
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                dist[i][j] = min(dist[i][j], 
+                               dist[i][k] + dist[k][j])
+    
+    return dist`
+            },
+            
+            n_queens: {
+                name: "N-Rainhas Backtracking",
+                language: "python",
+                code: `def solve_n_queens(n):
+    """
+    Problema das N-Rainhas usando Backtracking
+    Complexidade: O(n!) - Exponencial
+    """
+    board = [-1] * n
+    solutions = []
+    
+    def is_safe(row, col):
+        for i in range(row):
+            if (board[i] == col or 
+                board[i] - i == col - row or 
+                board[i] + i == col + row):
+                return False
+        return True
+    
+    def backtrack(row):
+        if row == n:
+            solutions.append(board[:])
+            return
+        
+        for col in range(n):
+            if is_safe(row, col):
+                board[row] = col
+                backtrack(row + 1)
+                board[row] = -1  # backtrack
+    
+    backtrack(0)
+    return solutions`
+            },
+            
+            fibonacci_dp: {
+                name: "Fibonacci com Programação Dinâmica",
+                language: "python",
+                code: `def fibonacci_dp(n):
+    """
+    Fibonacci otimizado com Programação Dinâmica
+    Complexidade: O(n) tempo, O(n) espaço
+    """
+    if n <= 1:
+        return n
+    
+    # Tabela de memorização
+    dp = [0] * (n + 1)
+    dp[0] = 0
+    dp[1] = 1
+    
+    for i in range(2, n + 1):
+        dp[i] = dp[i-1] + dp[i-2]
+    
+    return dp[n]
+
+def fibonacci_optimized(n):
+    """
+    Fibonacci otimizado - O(n) tempo, O(1) espaço
+    """
+    if n <= 1:
+        return n
+    
+    a, b = 0, 1
+    for _ in range(2, n + 1):
+        a, b = b, a + b
+    
+    return b`
+            }
+        };
+
+        // Analisador principal
+        class CodeAnalyzer {
+            constructor() {
+                this.patterns = {
+                    loops: {
+                        single: /for|while/g,
+                        nested: /(for.*for|while.*while|for.*while|while.*for)/gs,
+                        triple: /(for.*for.*for|while.*while.*while)/gs
+                    },
+                    recursion: /def.*\(.*\):.*\1\(/gs,
+                    divideConquer: /(merge|split|divide)/gi,
+                    dynamicProgramming: /(dp|memo|table)/gi,
+                    backtracking: /(backtrack|return.*recursive)/gi
+                };
+            }
+
+            analyze(code, language) {
+                const result = {
+                    complexity: this.analyzeComplexity(code),
+                    patterns: this.identifyPatterns(code),
+                    loops: this.analyzeLoops(code),
+                    recursion: this.analyzeRecursion(code),
+                    techniques: this.identifyTechniques(code),
+                    metrics: this.calculateMetrics(code)
+                };
+
+                return result;
+            }
+
+            analyzeComplexity(code) {
+                let bigO = "O(1)";
+                let omega = "Ω(1)";
+                let theta = "Θ(1)";
+
+                // Análise de loops
+                const singleLoops = (code.match(this.patterns.loops.single) || []).length;
+                const nestedLoops = (code.match(this.patterns.loops.nested) || []).length;
+                const tripleLoops = (code.match(this.patterns.loops.triple) || []).length;
+
+                // Análise de recursão
+                const hasRecursion = this.patterns.recursion.test(code);
+                const isDivideConquer = this.patterns.divideConquer.test(code);
+
+                // Determinar complexidade baseada nos padrões
+                if (tripleLoops > 0) {
+                    bigO = "O(n³)";
+                    theta = "Θ(n³)";
+                    omega = "Ω(n³)";
+                } else if (nestedLoops > 0) {
+                    bigO = "O(n²)";
+                    theta = "Θ(n²)";
+                    omega = "Ω(n²)";
+                } else if (hasRecursion && isDivideConquer) {
+                    bigO = "O(n log n)";
+                    theta = "Θ(n log n)";
+                    omega = "Ω(n log n)";
+                } else if (hasRecursion) {
+                    if (code.includes("fibonacci") && !code.includes("dp")) {
+                        bigO = "O(2^n)";
+                        omega = "Ω(2^n)";
+                        theta = "Θ(2^n)";
+                    } else if (code.includes("queens")) {
+                        bigO = "O(n!)";
+                        omega = "Ω(n!)";
+                        theta = "Θ(n!)";
+                    } else {
+                        bigO = "O(n)";
+                        theta = "Θ(n)";
+                        omega = "Ω(n)";
+                    }
+                } else if (singleLoops > 0) {
+                    bigO = "O(n)";
+                    theta = "Θ(n)";
+                    omega = "Ω(n)";
+                } else if (code.includes("binary") || code.includes("log")) {
+                    bigO = "O(log n)";
+                    theta = "Θ(log n)";
+                    omega = "Ω(log n)";
+                }
+
+                return { bigO, omega, theta };
+            }
+
+            identifyPatterns(code) {
+                const patterns = [];
+
+                if (this.patterns.loops.single.test(code)) {
+                    patterns.push("Estruturas Iterativas");
+                }
+                if (this.patterns.loops.nested.test(code)) {
+                    patterns.push("Loops Aninhados");
+                }
+                if (this.patterns.recursion.test(code)) {
+                    patterns.push("Recursão");
+                }
+
+                return patterns;
+            }
+
+            analyzeLoops(code) {
+                const lines = code.split('\n');
+                const loopInfo = [];
+                let nestingLevel = 0;
+
+                lines.forEach((line, index) => {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('for ') || trimmed.startsWith('while ')) {
+                        nestingLevel++;
+                        loopInfo.push({
+                            line: index + 1,
+                            type: trimmed.startsWith('for') ? 'for' : 'while',
+                            nesting: nestingLevel
+                        });
+                    }
+                });
+
+                return loopInfo;
+            }
+
+            analyzeRecursion(code) {
+                const hasRecursion = this.patterns.recursion.test(code);
+                let type = "Não detectada";
+
+                if (hasRecursion) {
+                    if (code.includes("merge") || code.includes("sort")) {
+                        type = "Dividir para Conquistar";
+                    } else if (code.includes("dp") || code.includes("memo")) {
+                        type = "Recursão com Memorização";
+                    } else {
+                        type = "Recursão Simples";
+                    }
+                }
+
+                return { detected: hasRecursion, type };
+            }
+
+            identifyTechniques(code) {
+                const techniques = [];
+
+                if (this.patterns.divideConquer.test(code)) {
+                    techniques.push("Dividir para Conquistar");
+                }
+                if (this.patterns.dynamicProgramming.test(code)) {
+                    techniques.push("Programação Dinâmica");
+                }
+                if (this.patterns.backtracking.test(code)) {
+                    techniques.push("Backtracking");
+                }
+                if (code.includes("binary") || code.includes("log")) {
+                    techniques.push("Busca Binária");
+                }
+
+                return techniques;
+            }
+
+            calculateMetrics(code) {
+                const lines = code.split('\n').filter(line => line.trim()).length;
+                const functions = (code.match(/def \w+/g) || []).length;
+                const variables = (code.match(/\w+\s*=/g) || []).length;
+                const conditionals = (code.match(/if |elif |else/g) || []).length;
+
+                return {
+                    lines,
+                    functions,
+                    variables,
+                    conditionals
+                };
+            }
+        }
+
+        const analyzer = new CodeAnalyzer();
+
+        function loadTestAlgorithm(algorithmKey) {
+            const algorithm = testAlgorithms[algorithmKey];
+            if (algorithm) {
+                document.getElementById('codeInput').value = algorithm.code;
+                document.getElementById('language').value = algorithm.language;
+                
+                // Auto-análise após carregar
+                setTimeout(() => analyzeCode(), 500);
+            }
+        }
+
+        async function analyzeCode() {
+            const code = document.getElementById('codeInput').value.trim();
+            const language = document.getElementById('language').value;
+            const resultDiv = document.getElementById('analysisResult');
+
+            if (!code) {
+                resultDiv.innerHTML = '<div class="warning">⚠️ Por favor, insira um código para análise.</div>';
+                return;
+            }
+
+            // Mostrar loading
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Analisando código...</p></div>';
+
+            // Simular tempo de processamento
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            try {
+                const analysis = analyzer.analyze(code, language);
+                displayAnalysisResult(analysis, code);
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="warning">❌ Erro na análise: ${error.message}</div>`;
+            }
+        }
+
+        function displayAnalysisResult(analysis, code) {
+            const resultDiv = document.getElementById('analysisResult');
+            const comparisonDiv = document.getElementById('comparisonResult');
+            const metricsDiv = document.getElementById('metricsResult');
+
+            // Resultado principal
+            let resultHTML = `
+                <div class="success">✅ Análise concluída com sucesso!</div>
+                
+                <h3 style="margin: 20px 0 10px 0; color: #333;">🎯 Complexidade Assintótica:</h3>
+                <div>
+                    <span class="complexity-badge big-o">Big O: ${analysis.complexity.bigO}</span>
+                    <span class="complexity-badge omega">Ω: ${analysis.complexity.omega}</span>
+                    <span class="complexity-badge theta">Θ: ${analysis.complexity.theta}</span>
+                </div>
+
+                <h3 style="margin: 20px 0 10px 0; color: #333;">🔍 Padrões Identificados:</h3>
+                <div>
+                    ${analysis.patterns.map(pattern => 
+                        `<span class="pattern-badge">${pattern}</span>`
+                    ).join('')}
+                </div>
+
+                <h3 style="margin: 20px 0 10px 0; color: #333;">🔧 Técnicas Utilizadas:</h3>
+                <div>
+                    ${analysis.techniques.map(technique => 
+                        `<span class="pattern-badge">${technique}</span>`
+                    ).join('')}
+                </div>
+
+                <h3 style="margin: 20px 0 10px 0; color: #333;">🔄 Análise de Loops:</h3>
+                <div>
+                    ${analysis.loops.length > 0 ? 
+                        analysis.loops.map(loop => 
+                            `<p>• Linha ${loop.line}: ${loop.type.toUpperCase()} (Nível ${loop.nesting})</p>`
+                        ).join('') : 
+                        '<p>Nenhum loop detectado</p>'
+                    }
+                </div>
+
+                <h3 style="margin: 20px 0 10px 0; color: #333;">🌀 Recursão:</h3>
+                <div>
+                    <p><strong>Status:</strong> ${analysis.recursion.detected ? 'Detectada' : 'Não detectada'}</p>
+                    ${analysis.recursion.detected ? `<p><strong>Tipo:</strong> ${analysis.recursion.type}</p>` : ''}
+                </div>
+            `;
+
+            resultDiv.innerHTML = resultHTML;
+
+            // Comparação de complexidades
+            displayComparison(analysis, comparisonDiv);
+
+            // Métricas detalhadas
+            displayMetrics(analysis, metricsDiv);
+        }
+
+        function displayComparison(analysis, container) {
+            const complexities = [
+                { name: 'O(1)', order: 1, description: 'Constante' },
+                { name: 'O(log n)', order: 2, description: 'Logarítmica' },
+                { name: 'O(n)', order: 3, description: 'Linear' },
+                { name: 'O(n log n)', order: 4, description: 'Linearítmica' },
+                { name: 'O(n²)', order: 5, description: 'Quadrática' },
+                { name: 'O(n³)', order: 6, description: 'Cúbica' },
+                { name: 'O(2^n)', order: 7, description: 'Exponencial' },
+                { name: 'O(n!)', order: 8, description: 'Fatorial' }
+            ];
+
+            const currentComplexity = analysis.complexity.bigO;
+            const currentOrder = complexities.find(c => c.name === currentComplexity)?.order || 1;
+
+            let comparisonHTML = `
+                <h4 style="color: #667eea; margin-bottom: 15px;">Seu algoritmo: ${currentComplexity}</h4>
+                <div style="margin-bottom: 20px;">
+                    ${complexities.map(complexity => {
+                        const isCurrent = complexity.name === currentComplexity;
+                        const style = isCurrent ? 
+                            'background: #667eea; color: white; font-weight: bold;' : 
+                            'background: #f8f9fa; color: #666;';
+                        
+                        return `
+                            <div style="padding: 8px; margin: 5px 0; border-radius: 5px; ${style}">
+                                ${complexity.name} - ${complexity.description}
+                                ${isCurrent ? ' ← SEU ALGORITMO' : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            container.innerHTML = comparisonHTML;
+        }
+
+        function displayMetrics(analysis, container) {
+            const metricsHTML = `
+                <div class="metric-item">
+                    <span class="metric-label">Linhas de Código:</span>
+                    <span class="metric-value">${analysis.metrics.lines}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Funções:</span>
+                    <span class="metric-value">${analysis.metrics.functions}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Variáveis:</span>
+                    <span class="metric-value">${analysis.metrics.variables}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Condicionais:</span>
+                    <span class="metric-value">${analysis.metrics.conditionals}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Complexidade Estimada:</span>
+                    <span class="metric-value">${analysis.complexity.bigO}</span>
+                </div>
+                
+                <h4 style="margin: 20px 0 10px 0; color: #667eea;">📋 Resumo da Análise:</h4>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 13px;">
+                    <p><strong>Complexidade de Tempo:</strong> ${analysis.complexity.theta}</p>
+                    <p><strong>Padrões Detectados:</strong> ${analysis.patterns.length > 0 ? analysis.patterns.join(', ') : 'Nenhum padrão específico'}</p>
+                    <p><strong>Técnicas:</strong> ${analysis.techniques.length > 0 ? analysis.techniques.join(', ') : 'Algoritmo básico'}</p>
+                    <p><strong>Tipo de Algoritmo:</strong> ${getAlgorithmType(analysis)}</p>
+                </div>
+            `;
+
+            container.innerHTML = metricsHTML;
+        }
+
+        function getAlgorithmType(analysis) {
+            if (analysis.techniques.includes('Dividir para Conquistar')) {
+                return 'Dividir para Conquistar';
+            } else if (analysis.techniques.includes('Programação Dinâmica')) {
+                return 'Programação Dinâmica';
+            } else if (analysis.techniques.includes('Backtracking')) {
+                return 'Backtracking';
+            } else if (analysis.recursion.detected) {
+                return 'Recursivo';
+            } else if (analysis.patterns.includes('Loops Aninhados')) {
+                return 'Iterativo com Loops Aninhados';
+            } else if (analysis.patterns.includes('Estruturas Iterativas')) {
+                return 'Iterativo';
+            } else {
+                return 'Sequencial/Constante';
+            }
+        }
+
+        // Inicializar com exemplo
+        window.onload = function() {
+            loadTestAlgorithm('binary_search');
+        };
+    </script>
+</body>
+</html>
